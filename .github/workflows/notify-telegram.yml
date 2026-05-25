@@ -17,6 +17,11 @@ on:
         required: false
         type: string
         default: ""
+      runs_on:
+        description: "Runner label for the notify job. Override to a self-hosted label so notifications survive GitHub-hosted outages/billing blocks."
+        required: false
+        type: string
+        default: "ubuntu-latest"
     secrets:
       TELEGRAM_BOT_TOKEN:
         required: true
@@ -25,7 +30,7 @@ on:
 
 jobs:
   notify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs_on }}
     steps:
       - name: Send Telegram message
         env:
@@ -75,7 +80,8 @@ jobs:
             --data-urlencode "disable_web_page_preview=true" \
             -o /tmp/tg-response.json
 
-          if ! jq -e '.ok == true' /tmp/tg-response.json >/dev/null; then
+          # grep instead of jq — stock self-hosted runner images don't ship jq.
+          if ! grep -q '"ok":true' /tmp/tg-response.json; then
             echo "::warning::Telegram notification failed:"
             cat /tmp/tg-response.json
           fi
